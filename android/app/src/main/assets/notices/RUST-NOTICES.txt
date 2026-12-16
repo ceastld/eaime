@@ -1,0 +1,161 @@
+block-buffer v0.10.4   Apache-2.0   https://crates.io/crates/block-buffer/0.10.4
+bytes v1.12.2   MIT   https://crates.io/crates/bytes/1.12.2
+cesu8 v1.1.0   Apache-2.0   https://crates.io/crates/cesu8/1.1.0
+cfg-if v1.0.5   Apache-2.0   https://crates.io/crates/cfg-if/1.0.5
+combine v4.6.10   MIT   https://crates.io/crates/combine/4.6.10
+cpufeatures v0.2.17   Apache-2.0   https://crates.io/crates/cpufeatures/0.2.17
+crypto-common v0.1.7   Apache-2.0   https://crates.io/crates/crypto-common/0.1.7
+deranged v0.5.9   Apache-2.0   https://crates.io/crates/deranged/0.5.9
+digest v0.10.7   Apache-2.0   https://crates.io/crates/digest/0.10.7
+generic-array v0.14.7   MIT   https://crates.io/crates/generic-array/0.14.7
+inputx-fsa v1.4.0   MIT   https://crates.io/crates/inputx-fsa/1.4.0
+inputx-pinyin v1.4.0   MIT   https://crates.io/crates/inputx-pinyin/1.4.0
+inputx-pinyin-data-core v1.4.0   MIT   https://crates.io/crates/inputx-pinyin-data-core/1.4.0
+itoa v1.0.19   Apache-2.0   https://crates.io/crates/itoa/1.0.19
+jni v0.21.1   Apache-2.0   https://crates.io/crates/jni/0.21.1
+jni-sys v0.3.1   Apache-2.0   https://crates.io/crates/jni-sys/0.3.1
+jni-sys v0.4.1   Apache-2.0   https://crates.io/crates/jni-sys/0.4.1
+libc v0.2.191   Apache-2.0   https://crates.io/crates/libc/0.2.191
+log v0.4.35   Apache-2.0   https://crates.io/crates/log/0.4.35
+memchr v2.8.4   MIT   https://crates.io/crates/memchr/2.8.4
+num-conv v0.2.2   Apache-2.0   https://crates.io/crates/num-conv/0.2.2
+powerfmt v0.2.1   Apache-2.0   https://crates.io/crates/powerfmt/0.2.1
+proc-macro2 v1.0.107   Apache-2.0   https://crates.io/crates/proc-macro2/1.0.107
+quote v1.0.47   Apache-2.0   https://crates.io/crates/quote/1.0.47
+serde v1.0.230   Apache-2.0   https://crates.io/crates/serde/1.0.230
+serde_core v1.0.230   Apache-2.0   https://crates.io/crates/serde_core/1.0.230
+serde_json v1.0.157   Apache-2.0   https://crates.io/crates/serde_json/1.0.157
+sha2 v0.10.9   Apache-2.0   https://crates.io/crates/sha2/0.10.9
+syn v2.0.119   Apache-2.0   https://crates.io/crates/syn/2.0.119
+syn v3.0.10   Apache-2.0   https://crates.io/crates/syn/3.0.10
+thiserror v1.0.69   Apache-2.0   https://crates.io/crates/thiserror/1.0.69
+time v0.3.55   Apache-2.0   https://crates.io/crates/time/0.3.55
+time-core v0.1.9   Apache-2.0   https://crates.io/crates/time-core/0.1.9
+typenum v1.20.1   Apache-2.0   https://crates.io/crates/typenum/1.20.1
+unicode-ident v1.0.27   Apache-2.0 AND Unicode-3.0   https://crates.io/crates/unicode-ident/1.0.27
+zmij v1.0.23   MIT   https://crates.io/crates/zmij/1.0.23
+
+bytes v1.12.2
+Copyright (c) 2018 Carl Lerche
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+combine v4.6.10
+The MIT License (MIT)
+
+Copyright (c) 2015 Markus Westerlind
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+generic-array v0.14.7
+The MIT License (MIT)
+
+Copyright (c) 2015 Bartłomiej Kamiński
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+memchr v2.8.4
+The MIT License (MIT)
+
+Copyright (c) 2015 Andrew Gallant
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+This project is dual-licensed under the Unlicense and MIT licenses.
+
+You may use this code under the terms of either license.
+
+zmij v1.0.23
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.

@@ -1,0 +1,150 @@
+name: CI and Android release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eaime-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  RUSTUP_TOOLCHAIN: '1.95.0'
+  CARGO_TERM_COLOR: always
+
+jobs:
+  windows:
+    name: Windows TSF
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the Windows host and run a registration-free insertion test
+        shell: pwsh
+        run: |
+          rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal --component clippy
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo clippy --locked --release -p eaime-windows --all-targets -- -D warnings
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo run --locked --release -p eaime-windows
+
+  android:
+    name: Android and Rust
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Set up Rust and Android toolchains
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component clippy,rustfmt
+          rustup target add aarch64-linux-android x86_64-linux-android
+          sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0' 'ndk;27.2.12479018'
+      - name: Check the shared core and build the JNI library for JVM tests
+        run: |
+          cargo fmt --all --check
+          cargo clippy --workspace --all-targets --locked --release -- -D warnings
+          cargo test --workspace --locked --release
+          cargo build --locked --release -p eaime-android
+      - name: Cross-compile the two Android libraries
+        shell: pwsh
+        run: ./android/build.ps1 -NativeOnly
+      - name: Test, lint and package
+        working-directory: android
+        run: |
+          ./gradlew --no-daemon --console=plain :app:testDebugUnitTest :app:lintRelease :app:assembleRelease :app:assembleDebugAndroidTest :probe:assembleDebug
+      - name: Check the release package
+        shell: bash
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          apk=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          "$tools/aapt2" dump badging "$apk" > "$RUNNER_TEMP/badging"
+          grep -q "^package: name='cc.alinko.eaime' " "$RUNNER_TEMP/badging"
+          if grep -q '^application-debuggable' "$RUNNER_TEMP/badging"; then exit 1; fi
+          for abi in arm64-v8a x86_64; do
+            unzip -p "$apk" "lib/$abi/libeaime_android.so" > "$RUNNER_TEMP/$abi.so"
+            readelf -lW "$RUNNER_TEMP/$abi.so" | awk '/LOAD/ {n++; if ($NF != "0x4000") exit 1} END {if (!n) exit 1}'
+          done
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version=$(sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p" "$RUNNER_TEMP/badging")
+            [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$GITHUB_REF_NAME" == "v$version" ]] || {
+              echo "::error::Tag must match Android versionName ($version)"
+              exit 1
+            }
+            mkdir staging
+            cp "$apk" staging/app.apk
+            if [[ -f "release-notes/$GITHUB_REF_NAME.md" ]]; then
+              cp "release-notes/$GITHUB_REF_NAME.md" staging/notes.md
+            fi
+          fi
+      - name: Pass the checked APK to the isolated release job
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-${{ github.sha }}
+          path: staging/
+          retention-days: 1
+          if-no-files-found: error
+
+  release:
+    name: Sign and publish Android
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == 'ceastld/eaime'
+    needs: [android, windows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    environment: android-release
+    permissions:
+      contents: write
+    steps:
+      # No repository checkout, Gradle or Cargo in the job with signing access.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-${{ github.sha }}
+          path: staging
+      - name: Prepare Android signing tools
+        run: |
+          sdkmanager 'build-tools;37.0.0'
+          echo "$ANDROID_HOME/build-tools/37.0.0" >> "$GITHUB_PATH"
+      - name: Sign with the EaIme release certificate
+        shell: bash
+        env:
+          KEYSTORE: ${{ secrets.EAIME_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.EAIME_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key="$RUNNER_TEMP/eaime-release.p12"
+          trap 'rm -f -- "$key"' EXIT
+          printf '%s' "$KEYSTORE" | base64 --decode > "$key"
+          unset KEYSTORE
+          apksigner sign --ks "$key" --ks-type PKCS12 --ks-pass env:STORE_PASS --key-pass env:STORE_PASS \
+            --v4-signing-enabled false --out EaIme.apk staging/app.apk
+      - name: Verify APK and publish the tagged release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apksigner verify --verbose --print-certs EaIme.apk | tee "$RUNNER_TEMP/signature"
+          grep -Fxi 'Signer #1 certificate SHA-256 digest: 914ba77d70e292409412ce4b57caf06add7950f18b28f734e7e45a83984006b1' "$RUNNER_TEMP/signature"
+          zipalign -c -P 16 4 EaIme.apk
+          sha256sum EaIme.apk > EaIme.apk.sha256
+          args=(--generate-notes)
+          if [[ -f staging/notes.md ]]; then args=(--notes-file staging/notes.md); fi
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
+            --title "EaIme $GITHUB_REF_NAME · Android" "${args[@]}" EaIme.apk EaIme.apk.sha256

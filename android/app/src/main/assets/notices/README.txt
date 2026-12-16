@@ -1,4 +1,4 @@
-EaIme local engineering build
+EaIme Android third-party notices
 
 The Pinyin dictionary and query implementation come from inputx-pinyin,
 inputx-pinyin-data-core and inputx-fsa 1.4.0 by GOLIA K.K.
@@ -17,5 +17,14 @@ https://doi.org/10.1371/journal.pone.0010729
 Upstream lists CC BY 4.0 for the last two frequency sources.
 https://creativecommons.org/licenses/by/4.0/
 
-Other Rust dependencies and versions are recorded in the workspace Cargo.lock.
-This local prototype is not a public distribution package.
+Android dependencies (Apache License 2.0)
+
+Kotlin stdlib 2.2.21 and JetBrains annotations 13.0 — JetBrains
+OkHttp 5.4.0 and Okio 3.17.0 — Square
+Gson 2.14.0 and Error Prone annotations 2.48.0 — Google
+AndroidX annotation 1.10.0, startup 1.2.0 and tracing 1.0.0 — Android Open Source Project
+
+See LICENSE-APACHE-2.0.txt for the Apache license and RUST-NOTICES.txt for
+Rust dependency versions and additional notices. LICENSE-UNICODE.txt also
+applies to unicode-ident. The Rust standard library notices are included
+in COPYRIGHT-library.html.

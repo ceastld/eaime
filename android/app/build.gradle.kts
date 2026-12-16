@@ -3,12 +3,21 @@ android {
     namespace = "cc.alinko.eaime"
     compileSdk = 37
     defaultConfig {
-        applicationId = "cc.alinko.eaime.lab"
+        applicationId = "cc.alinko.eaime"
         minSdk = 29
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.2.0-lab"
+        versionCode = 3
+        versionName = "0.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        resValue("string", "app_name", "Ea 输入法")
+    }
+    buildFeatures { resValues = true }
+    buildTypes {
+        debug {
+            applicationIdSuffix = ".lab"
+            versionNameSuffix = "-lab"
+            resValue("string", "app_name", "Ea 输入法 · 实验版")
+        }
     }
     sourceSets["main"].jniLibs.directories.add("build/rust")
     sourceSets["main"].assets.directories.add("../../fixtures")
