@@ -40,6 +40,8 @@ jobs:
     name: Android and Rust
     runs-on: ubuntu-24.04
     timeout-minutes: 35
+    env:
+      NDK_VERSION: '27.3.13750724'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -52,7 +54,11 @@ jobs:
         run: |
           rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component clippy,rustfmt
           rustup target add aarch64-linux-android x86_64-linux-android
-          sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0' 'ndk;27.2.12479018'
+          if [[ ! -f "$ANDROID_HOME/platforms/android-37.0/android.jar" ||
+                ! -x "$ANDROID_HOME/build-tools/37.0.0/aapt2" ||
+                ! -d "$ANDROID_HOME/ndk/$NDK_VERSION" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.0' 'build-tools;37.0.0' "ndk;$NDK_VERSION"
+          fi
       - name: Check the shared core and build the JNI library for JVM tests
         run: |
           cargo fmt --all --check
@@ -61,7 +67,7 @@ jobs:
           cargo build --locked --release -p eaime-android
       - name: Cross-compile the two Android libraries
         shell: pwsh
-        run: ./android/build.ps1 -NativeOnly
+        run: ./android/build.ps1 -NativeOnly -NdkVersion $env:NDK_VERSION
       - name: Test, lint and package
         working-directory: android
         run: |
@@ -118,7 +124,9 @@ jobs:
           path: staging
       - name: Prepare Android signing tools
         run: |
-          sdkmanager 'build-tools;37.0.0'
+          if [[ ! -x "$ANDROID_HOME/build-tools/37.0.0/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;37.0.0'
+          fi
           echo "$ANDROID_HOME/build-tools/37.0.0" >> "$GITHUB_PATH"
       - name: Sign with the EaIme release certificate
         shell: bash
