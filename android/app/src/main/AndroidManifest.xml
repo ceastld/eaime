@@ -18,7 +18,10 @@
                 <data android:mimeType="image/*" />
             </intent-filter>
         </activity>
-        <activity android:name=".BrowseFavorites" android:exported="false" />
+        <activity android:name=".BrowseFavorites" android:exported="false"
+            android:windowSoftInputMode="stateHidden|adjustResize" />
+        <activity android:name=".CloudEditor" android:exported="false"
+            android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|keyboardHidden" />
         <provider android:name=".UpdateFiles" android:authorities="${applicationId}.updates"
             android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/update_files" />

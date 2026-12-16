@@ -2,8 +2,6 @@ package cc.alinko.eaime
 
 import android.content.Context
 import org.json.JSONObject
-import java.time.Instant
-import java.util.UUID
 
 internal data class Word(val text: String, val remaining: String, val pinned: Boolean)
 internal data class Composition(
@@ -23,6 +21,7 @@ internal object Native {
             ?: Composition(backspace = "", finalized = input)
     }
     @JvmStatic external fun project(snapshot: String, group: String): String?
+    @JvmStatic external fun browse(snapshot: String?, group: String, query: String, kind: String, offset: Int): String?
     @JvmStatic external fun plan(base: String, additions: String): String?
 }
 
@@ -53,26 +52,27 @@ internal class Library(context: Context) {
         }.toList()
     }
 
-    fun project(group: String): JSONObject {
+    fun project(group: String) = JSONObject(checkNotNull(Native.project(snapshot(), group)))
+
+    fun snapshot(): String {
         val snapshot = JSONObject(prefs.getString("source", empty)!!)
         val entries = snapshot.getJSONObject("entries")
         val local = JSONObject(prefs.getString("local", "{}")!!)
         for (key in local.keys()) {
             if (!entries.has(key)) entries.put(key, local.get(key))
         }
-        return JSONObject(checkNotNull(Native.project(snapshot.toString(), group)))
+        return snapshot.toString()
     }
 
     fun save(text: String): Boolean = synchronized(writes) {
         val local = JSONObject(prefs.getString("local", "{}")!!)
         val source = JSONObject(prefs.getString("source", empty)!!).getJSONObject("entries")
         if (local.length() + source.length() >= 10_000) return false
-        val id = UUID.randomUUID().toString().replace("-", "")
-        val now = Instant.now().toString()
-        val record = JSONObject().put("id", id).put("kind", "TextClipItem").put("isFolder", false)
-            .put("bodyText", text).put("name", text.trim().lineSequence().first().take(40))
-            .put("createTime", now).put("updateTime", now)
-        local.put("favor/$id", JSONObject().put("format", 1).put("record", record))
+        // Use the same text/link classifier and Unicode-safe titles as account favorites.
+        val entry = Addition(text)
+        val key = "favor/" + entry.id
+        val view = Replica(pending=listOf(entry)).plan().view
+        local.put(key,JSONObject(view).getJSONObject("entries").getJSONObject(key))
         val encoded = local.toString()
         if (encoded.toByteArray().size > 1024 * 1024) return false
         prefs.edit().putString("local", encoded).commit()

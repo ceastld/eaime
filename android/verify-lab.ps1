@@ -59,6 +59,9 @@ try {
         $test = Invoke-LabDevice shell am instrument -w -e class cc.alinko.eaime.DeviceSyncTest cc.alinko.eaime.lab.test/androidx.test.runner.AndroidJUnitRunner
         if (!($test -match 'OK \(1 test\)')) { throw "Device account test failed: $test" }
         'PASS account sign-in, share preview, encrypted screenshot, upload, acknowledgement, account separation, logout'
+        $browser = Invoke-LabDevice shell am instrument -w -e class cc.alinko.eaime.LibraryDeviceTest cc.alinko.eaime.lab.test/androidx.test.runner.AndroidJUnitRunner
+        if (!($browser -match 'OK \(1 test\)')) { throw "Library UI test failed: $browser" }
+        'PASS offline index, picture previews, detail, compact layout, combined search, folder and category filters'
     }
     for ($attempt = 0; $attempt -lt 15; $attempt++) {
         if ((Invoke-LabDevice shell ime list -a -s) -contains $ime) { break }
@@ -66,10 +69,15 @@ try {
     }
     Invoke-LabDevice shell ime enable $ime
     Invoke-LabDevice shell ime set $ime
-    Invoke-LabDevice shell am start -W -n "$appId/cc.alinko.eaime.Setup" | Out-Null
+    Invoke-LabDevice shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$appId/cc.alinko.eaime.Setup" | Out-Null
+    Start-Sleep -Seconds 1
+    $collectionHome = Get-LabEditor
+    if (!$collectionHome.SelectSingleNode('//node[@text="我的收藏"]')) { throw 'App launcher did not show the collection' }
+    Invoke-LabTap 996 160 800
     Start-Sleep -Seconds 2
     Get-LabScreen setup
     $setup = Get-LabEditor
+    if (!$setup.SelectSingleNode('//node[@text="检查更新"]')) { throw 'Updates missing in settings' }
     Invoke-SetupButton $setup '记录新复制的文字'
     Invoke-LabDevice shell input swipe 495 1920 495 820 400
     Start-Sleep -Milliseconds 500

@@ -62,6 +62,31 @@ pub struct Row<'a> {
     pub photo: Option<&'a crate::sync::Image>,
 }
 
+/// Mobile library queries use the whole folder tree, independent of the IME's phrase tabs.
+#[derive(Serialize)]
+pub struct LibraryPage<'a> {
+    pub total: usize,
+    pub matched: usize,
+    pub folders: Vec<Folder<'a>>,
+    pub rows: Vec<Card<'a>>,
+}
+
+#[derive(Serialize)]
+pub struct Folder<'a> {
+    pub id: &'a str,
+    pub title: &'a str,
+    pub depth: usize,
+}
+
+#[derive(Serialize)]
+pub struct Card<'a> {
+    #[serde(flatten)]
+    pub row: Row<'a>,
+    pub category: &'static str,
+    pub created: Option<i64>,
+    pub folder: Option<&'a str>,
+}
+
 pub struct Favorites {
     pub version: u64,
     roots: Vec<String>,
@@ -214,5 +239,65 @@ impl Favorites {
             }
         }
         rows
+    }
+
+    pub fn page(&self, group: &str, query: &str, kind: &str, offset: usize) -> LibraryPage<'_> {
+        let mut folders = Vec::new();
+        if offset == 0 {
+            let mut stack: Vec<_> = self.roots.iter().rev().map(|id| (id, 0)).collect();
+            let mut seen = HashSet::new();
+            while let Some((id, depth)) = stack.pop() {
+                let Some(folder) = self.items.get(id) else {
+                    continue;
+                };
+                if !folder.is_folder || !seen.insert(id) {
+                    continue;
+                }
+                folders.push(Folder {
+                    id,
+                    title: &folder.name,
+                    depth,
+                });
+                stack.extend(folder.children.iter().rev().map(|child| (child, depth + 1)));
+            }
+        }
+        let mut matched = 0;
+        let mut rows = Vec::new();
+        for row in self.rows(group, query) {
+            let category = match row.kind {
+                "ImageClipItem" => "image",
+                "LinkClipItem" => "link",
+                _ if row.text.is_some() => "text",
+                _ => "other",
+            };
+            if !kind.is_empty() && category != kind {
+                continue;
+            }
+            matched += 1;
+            if matched <= offset || rows.len() >= 48 {
+                continue;
+            }
+            let item = &self.items[row.id];
+            let parent = item
+                .parent_id
+                .as_ref()
+                .and_then(|id| self.items.get(id))
+                .filter(|r| r.is_folder);
+            rows.push(Card {
+                row,
+                category,
+                created: item
+                    .create_time
+                    .or(item.update_time)
+                    .map(|v| v.unix_timestamp()),
+                folder: parent.map(|r| r.name.as_str()),
+            });
+        }
+        LibraryPage {
+            total: self.all.len(),
+            matched,
+            folders,
+            rows,
+        }
     }
 }

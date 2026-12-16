@@ -125,6 +125,7 @@ fn compact(entry: &mut Value) -> Result<(), &'static str> {
             k.as_str(),
             "id" | "kind"
                 | "name"
+                | "description"
                 | "isFolder"
                 | "children"
                 | "parentId"

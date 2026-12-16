@@ -2,6 +2,8 @@ package cc.alinko.eaime
 
 import com.google.gson.JsonObject
 import okhttp3.OkHttpClient
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -108,6 +110,13 @@ class SyncTest {
             }.build()
             val pc = CloudApi(transport)
             val ime = CloudApi(transport)
+            val secret = ime.editorLaunch(fixture)
+            val launch = okhttp3.Request.Builder().url("$ISSUER/betterclip/v1/favorites/web/session")
+                .post(json.toJson(mapOf("launch" to secret)).toRequestBody("application/json".toMediaType())).build()
+            transport.newCall(launch).execute().use {
+                assertEquals(200, it.code)
+                assertEquals(64, parse(it.body!!.string())["session"].asString.length)
+            }
             val seed = parse(desktopCall("seed"))["entries"].asJsonObject
             val key = seed.keySet().single()
             val folderId = "e".repeat(32)

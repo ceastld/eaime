@@ -11,6 +11,9 @@ use std::ptr;
 
 thread_local! {
     static ENGINE: Pinyin = Pinyin::default();
+    // The collection activity owns a dedicated worker. The snapshot dies with
+    // that thread and is never stored on the keyboard or network thread.
+    static LIBRARY: std::cell::RefCell<Option<Favorites>> = const { std::cell::RefCell::new(None) };
 }
 
 // No raw native handles. Return null on invalid snapshots or a failed conversion.
@@ -64,6 +67,35 @@ pub extern "system" fn Java_cc_alinko_eaime_Native_lookup(
         let input: String = env.get_string(&letters).ok()?.into();
         let pin: String = env.get_string(&pinned).ok()?.into();
         ENGINE.with(|p| serde_json::to_string(&p.composition(&input, Some(&pin))).ok())
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_cc_alinko_eaime_Native_browse(
+    mut env: JNIEnv,
+    _: JClass,
+    source: JString,
+    group: JString,
+    query: JString,
+    kind: JString,
+    offset: jni::sys::jint,
+) -> jstring {
+    reply(&mut env, |env| {
+        LIBRARY.with(|slot| {
+            if !source.is_null() {
+                slot.replace(None);
+                let raw: String = env.get_string(&source).ok()?.into();
+                slot.replace(Some(Favorites::parse(&raw).ok()?));
+            }
+            let group: String = env.get_string(&group).ok()?.into();
+            let query: String = env.get_string(&query).ok()?.into();
+            let kind: String = env.get_string(&kind).ok()?.into();
+            let library = slot.borrow();
+            let page = library
+                .as_ref()?
+                .page(&group, &query, &kind, usize::try_from(offset).ok()?);
+            serde_json::to_string(&page).ok()
+        })
     })
 }
 

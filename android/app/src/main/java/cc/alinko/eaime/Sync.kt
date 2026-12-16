@@ -82,9 +82,9 @@ internal class Shelf(initial: Replica, private val persist: (Replica) -> Unit,
         install(Replica(outgoing.view, replica.pending.filterNot { it.id in acceptedIds }))
     }
 
-    fun sync(remote: FavoritesRemote, account: Account) {
+    fun sync(remote: FavoritesRemote, account: Account, readAll: Boolean = false) {
         var checkedHead = false
-        if (synchronized(this) { replica.base == null }) {
+        if (readAll || synchronized(this) { replica.base == null }) {
             pulled(remote.read(account))
             checkedHead = true
         }

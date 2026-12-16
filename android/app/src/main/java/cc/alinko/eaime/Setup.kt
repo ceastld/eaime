@@ -24,29 +24,25 @@ class Setup : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Keep the installed launcher shortcut and the Android IME settings
+        // component stable. Only launching from the app icon opens the library.
+        if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)) {
+            startActivity(Intent(this, BrowseFavorites::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            finish()
+            return
+        }
         val prefs = getSharedPreferences("keyboard", MODE_PRIVATE)
         val page = line(true).apply {
             setBackgroundColor(base)
-            setPadding(dp(16), dp(26), dp(16), dp(20))
+            setPadding(dp(16), dp(12), dp(16), dp(20))
             updates = UpdatePanel(this@Setup, savedInstanceState)
             put(line().apply {
                 gravity = android.view.Gravity.CENTER_VERTICAL
-                put(label("Ea 输入法", 26), 48, 1.6f, 0)
+                place(Symbol(context, Mark.BACK, ink, 22).apply { press("返回") { finish() } }, 44,48)
+                put(label("设置", 24), 48, 1.45f, 0)
                 put(updates.button, 48, 1f, 0)
             }, 54)
-            put(label("同一账号，手机和电脑共用收藏", 14, muted), 32)
-            put(line().apply {
-                put(key("发截图到电脑", accent, 16) {
-                    startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                        type = "image/*"
-                        addCategory(Intent.CATEGORY_OPENABLE)
-                    }, 2)
-                }, 52, 1.45f)
-                put(key("我的收藏", Color.WHITE, 16) {
-                    startActivity(Intent(this@Setup, BrowseFavorites::class.java))
-                }, 52, 1f)
-            }, 56)
-            put(label("也可在截图或相册里点「分享 → 发到电脑 · Ea 收藏」。无需切换输入法。", 13, muted), 52)
             account = line(true)
             addView(account)
             put(label("输入法设置", 18), 42)
@@ -161,6 +157,7 @@ class Setup : Activity() {
 
     override fun onStart() {
         super.onStart()
+        if (!::updates.isInitialized) return
         cloud.observe(update)
         cloud.refresh()
     }
@@ -168,25 +165,17 @@ class Setup : Activity() {
         cloud.remove(update)
         super.onStop()
     }
-    override fun onResume() { super.onResume(); refresh(); updates.resume() }
+    override fun onResume() { super.onResume(); if (::updates.isInitialized) { refresh(); updates.resume() } }
     override fun onSaveInstanceState(outState: Bundle) {
-        updates.save(outState)
+        if (::updates.isInitialized) updates.save(outState)
         super.onSaveInstanceState(outState)
     }
     override fun onDestroy() {
-        updates.close()
+        if (::updates.isInitialized) updates.close()
         super.onDestroy()
     }
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == 2 && resultCode == RESULT_OK) data?.data?.let { uri ->
-            startActivity(Intent(this, SendImage::class.java).apply {
-                action = Intent.ACTION_SEND
-                type = "image/*"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            })
-        }
         if (requestCode == 1 && resultCode == RESULT_OK) data?.data?.let { uri ->
             load { checkNotNull(contentResolver.openInputStream(uri)) }
         }

@@ -101,6 +101,17 @@ internal class CloudApi(client: OkHttpClient = OkHttpClient()) : FavoritesRemote
 
     override fun version(account: Account) = obj(post(account, "head"))["version"].asLong
 
+    // Publish only the SHA-256 challenge. The editor redeems the random value
+    // once, through the existing Alinko web launch protocol.
+    fun editorLaunch(account: Account): String {
+        val secret = ByteArray(32).also(java.security.SecureRandom()::nextBytes)
+            .joinToString("") { "%02x".format(it) }
+        val payload = mapOf("scope" to "favorites:sync", "webLaunch" to secret.toByteArray().digestHex())
+        val result = obj(post(account, "grant", payload))
+        check(result["webLaunch"]?.asBoolean == true)
+        return secret
+    }
+
     override fun upload(account: Account, photo: Photo, read: () -> ByteArray) {
         val hash = photo.sha256
         require(hash.matches(Regex("[0-9a-f]{64}")))

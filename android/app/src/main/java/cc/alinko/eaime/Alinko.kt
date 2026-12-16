@@ -207,6 +207,21 @@ internal class Alinko(context: Context, private val apiFactory: () -> CloudApi =
         }
     }
 
+    fun editorLaunch(done: (String?) -> Unit) {
+        if (!state.signedIn || state.expired || state.signingIn || state.pending > 0) {
+            done(null)
+            return
+        }
+        val ticket = epoch
+        val client = api
+        network.execute {
+            val secret = runCatching {
+                client.editorLaunch(authorized(ticket, client, false))
+            }.getOrNull()
+            main.post { done(if (ticket == epoch) secret else null) }
+        }
+    }
+
     fun photo(id: String, meta: Photo, done: (ByteArray?) -> Unit) {
         val ticket = epoch
         val client = api
@@ -222,7 +237,7 @@ internal class Alinko(context: Context, private val apiFactory: () -> CloudApi =
         }
     }
 
-    fun refresh() {
+    fun refresh(readAll: Boolean = false) {
         val target = shelf ?: return
         if (state.busy || state.signingIn || state.expired) return
         main.removeCallbacks(retry)
@@ -232,10 +247,10 @@ internal class Alinko(context: Context, private val apiFactory: () -> CloudApi =
         network.execute {
             val result = runCatching {
                 try {
-                    target.sync(client, authorized(ticket, client, false))
+                    target.sync(client, authorized(ticket, client, false), readAll)
                 } catch (e: HttpFailure) {
                     if (e.status !in listOf(401,403)) throw e
-                    target.sync(client, authorized(ticket, client, true))
+                    target.sync(client, authorized(ticket, client, true), readAll)
                 }
             }
             main.post {

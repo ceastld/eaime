@@ -15,10 +15,10 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-internal fun Activity.privateContent(view: View) {
+internal fun Activity.privateContent(view: View, fill: Int = base) {
     if (android.os.Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
     val container = FrameLayout(this).apply {
-        setBackgroundColor(base)
+        setBackgroundColor(fill)
         addView(view)
         if (android.os.Build.VERSION.SDK_INT >= 35) {
             setOnApplyWindowInsetsListener { target, insets ->
@@ -34,7 +34,7 @@ internal fun Activity.privateContent(view: View) {
 
 internal class Preview(val bitmap: Bitmap, val format: String, val caption: String)
 
-internal fun preview(bytes: ByteArray): Preview {
+internal fun preview(bytes: ByteArray, edge: Int = 1280): Preview {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
     val format = when (bounds.outMimeType) {
@@ -46,7 +46,7 @@ internal fun preview(bytes: ByteArray): Preview {
     require(bounds.outWidth > 0 && bounds.outHeight > 0)
     val options = BitmapFactory.Options().apply {
         inSampleSize = 1
-        while (maxOf(bounds.outWidth, bounds.outHeight) / inSampleSize > 1280) inSampleSize *= 2
+        while (maxOf(bounds.outWidth, bounds.outHeight) / inSampleSize > edge) inSampleSize *= 2
     }
     val image = checkNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options))
     val caption = String.format(Locale.ROOT, "%d × %d    %s    %.2f MB", bounds.outWidth, bounds.outHeight,
