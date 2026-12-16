@@ -28,7 +28,7 @@ class Setup : Activity() {
             setBackgroundColor(base)
             setPadding(dp(16), dp(26), dp(16), dp(20))
             put(label("Ea 输入法", 28), 44)
-            put(label("全拼   /   常用语   /   剪贴板", 14, muted), 32)
+            put(label("拼音全键与九键   /   常用语   /   剪贴板", 14, muted), 32)
             account = line(true)
             addView(account)
             put(key("1   在系统设置中启用", accent) {
@@ -39,7 +39,7 @@ class Setup : Activity() {
             }, 48)
             put(label("试一试", 18), 44)
             put(EditText(this@Setup).apply {
-                hint = "输入 nihao，或点键盘上的常用语"
+                hint = "试试 nh 或九键 64426，选出「你好」"
                 textSize = 16f
                 setBackgroundColor(Color.WHITE)
                 setPadding(dp(12),dp(6),dp(12),dp(6))
@@ -104,7 +104,7 @@ class Setup : Activity() {
                 else -> {
                     val note = when {
                         s.message.isNotBlank() -> s.message
-                        !s.signedIn -> "登录电脑上使用的账号，把收藏当常用语。只有主动点「收藏」的内容会上传。"
+                        !s.signedIn -> "在 alinko.cc/account 登录电脑上的同一账号，即可将收藏当常用语。"
                         s.busy -> "正在同步收藏…"
                         s.syncedAt > 0 -> "上次同步 " + android.text.format.DateFormat.format("HH:mm:ss", s.syncedAt)
                         else -> "正在使用账号缓存"

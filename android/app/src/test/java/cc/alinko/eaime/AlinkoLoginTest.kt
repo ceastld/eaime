@@ -18,17 +18,27 @@ import com.google.gson.JsonObject
 class AlinkoLoginTest {
     @Test fun oauthRequiresMatchingStateAndRejectsDuplicateCode() {
         LoginAttempt().use { attempt ->
-            val redirect = attempt.url.queryParameter("redirect_uri")!!.toHttpUrl()
-            val state = attempt.url.queryParameter("state")!!
+            assertEquals("https://alinko.cc/account?app=eaime", attempt.url.newBuilder().fragment(null).build().toString())
+            val fields = ("https://alinko.cc/?" + attempt.url.fragment).toHttpUrl()
+            assertEquals(setOf("nonce", "code_challenge", "state", "port"), fields.queryParameterNames)
+            val form = attempt.form("test")
+            val values = (0 until form.size).associate { form.name(it) to form.value(it) }
+            val redirect = values.getValue("redirect_uri").toHttpUrl()
+            assertEquals(redirect.port.toString(), fields.queryParameter("port"))
+            val expected = java.security.MessageDigest.getInstance("SHA-256")
+                .digest(values.getValue("code_verifier").toByteArray())
+            assertEquals(Base64.getUrlEncoder().withoutPadding().encodeToString(expected), fields.queryParameter("code_challenge"))
+            val state = fields.queryParameter("state")!!
             val result = CompletableFuture.supplyAsync { attempt.waitForCode() }
             fun request(q: String) = Socket("127.0.0.1", redirect.port).use { socket ->
                 val header = "GET /oauth/callback?$q HTTP/1.1\r\nHost: 127.0.0.1:${redirect.port}\r\n\r\n"
                 socket.getOutputStream().write(header.toByteArray())
                 socket.getInputStream().bufferedReader().readLine()
             }
-            assertTrue(request("code=bad&state=bad").contains("400"))
-            assertTrue(request("code=A&code=B&state=$state").contains("400"))
-            assertTrue(request("code=good&state=$state").contains("200"))
+            assertTrue(request("code=bad&state=bad&iss=$ISSUER").contains("400"))
+            assertTrue(request("code=good&state=$state&iss=https://alinko.cc").contains("400"))
+            assertTrue(request("code=A&code=B&state=$state&iss=$ISSUER").contains("400"))
+            assertTrue(request("code=good&state=$state&iss=$ISSUER").contains("200"))
             assertEquals("good", result.get(4, TimeUnit.SECONDS))
         }
     }

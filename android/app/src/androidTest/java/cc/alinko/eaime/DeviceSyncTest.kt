@@ -83,11 +83,12 @@ class DeviceSyncTest {
         await { !manager.state.loading }
         main { manager.login { ready.add(it.toHttpUrl()) } }
         val url = checkNotNull(ready.poll(10,TimeUnit.SECONDS))
-        nonce = checkNotNull(url.queryParameter("nonce"))
-        val redirect = checkNotNull(url.queryParameter("redirect_uri")).toHttpUrl()
-        Socket("127.0.0.1",redirect.port).use { socket ->
-            val query = "code=lab&state=" + url.queryParameter("state")
-            val port = redirect.port
+        assertEquals("https://alinko.cc/account?app=eaime", url.newBuilder().fragment(null).build().toString())
+        val params = ("https://alinko.cc/?" + url.fragment).toHttpUrl()
+        nonce = checkNotNull(params.queryParameter("nonce"))
+        val port = checkNotNull(params.queryParameter("port")).toInt()
+        Socket("127.0.0.1",port).use { socket ->
+            val query = "code=lab&iss=$ISSUER&state=" + params.queryParameter("state")
             socket.getOutputStream().write(("GET /oauth/callback?$query HTTP/1.1\r\n" +
                 "Host: 127.0.0.1:$port\r\n\r\n").toByteArray())
             assertTrue(socket.getInputStream().bufferedReader().readLine().contains("200 OK"))

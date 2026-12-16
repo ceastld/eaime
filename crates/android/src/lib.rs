@@ -47,7 +47,7 @@ pub extern "system" fn Java_cc_alinko_eaime_Native_lookup(
 ) -> jstring {
     reply(&mut env, |env| {
         let input: String = env.get_string(&letters).ok()?.into();
-        Some(ENGINE.with(|p| p.candidates(&input).join("\n")))
+        ENGINE.with(|p| serde_json::to_string(&p.compose(&input)).ok())
     })
 }
 

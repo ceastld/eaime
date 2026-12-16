@@ -1,4 +1,4 @@
-# Alinko 收藏同步 · 0.2.0 实验版
+# Alinko 收藏同步
 
 登录后，键盘的「常用语」直接显示当前账号的收藏。电脑保持 BetterClip「云端收藏」开启即可。手机上的「记录新复制的文字」与收藏同步独立，关闭监听也能用电脑收藏。
 
@@ -10,6 +10,8 @@
 - 未登录时的本机收藏独立保留，可在登录后确认加入当前账号。迁移沿用本机原 ID，排除示例和文件导入。再次手动迁移时，如果此前已从云端彻底删除某个 ID，该条可能被重新加入。
 
 ## 接口和数据
+
+从 0.3.0 开始，手机浏览器的登录入口是 [Alinko 账号中心](https://alinko.cc/account)。应从应用点击登录，才能由输入法生成本次授权所需的临时端口和校验参数。网页登录与输入法授权独立，手动打开普通账号页不会授权手机同步。回调的「已收到授权」只表示浏览器已将一次性授权码交给手机，实际登录和同步状态以应用内显示为准。
 
 [登录](../android/app/src/main/java/cc/alinko/eaime/AlinkoLogin.kt)沿用 BetterClip Android 的公开客户端、外部浏览器授权和随机回环端口，校验 PKCE 相关参数、state、nonce、签名、令牌受众和刷新前后的账号。参见 [RFC 8252](https://www.rfc-editor.org/rfc/rfc8252.html#section-7.3)。[API](../android/app/src/main/java/cc/alinko/eaime/CloudApi.kt)固定使用 Alinko 账号域名的 HTTPS，不跟随重定向。只有带短期收藏授权的请求才读写收藏。账号凭据、收藏缓存和待提交项使用 [Android Keystore](https://developer.android.com/privacy-and-security/keystore) 的 AES-GCM 密钥，缓存绑定账号主体。
 

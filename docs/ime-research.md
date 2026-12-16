@@ -37,3 +37,9 @@
 2. 监听须由用户开启。锁屏、密码框、[敏感标志](https://developer.android.com/reference/android/content/ClipDescription#EXTRA_IS_SENSITIVE)和隐私模式优先拦截。该标志来自复制方，不能保证识别所有秘密。[同一次复制可能多次回调](https://developer.android.com/reference/android/content/ClipboardManager.OnPrimaryClipChangedListener#onPrimaryClipChanged())。用复制时间和内容区分，测试两次复制相同文字与一次复制多次通知。图片先解决跨应用授权和缓存寿命。
 3. [Windows TSF](https://learn.microsoft.com/en-us/windows/win32/tsf/text-services) 进程内只负责按键、组合态、编辑会话。账号、收藏索引和面板放在用户进程，避免让每个目标进程持有整库和凭据。验证候选面板不抢焦点、切换窗口取消、编辑被拒绝不重复插入，再考虑[注册和部署](https://learn.microsoft.com/en-us/windows/win32/tsf/text-service-registration)。
 4. 同一份快照在两端断言相同目录、次序、ID、正文。用隔离数据验证网络离线、退出、删除和更新。单独测试 Android 键盘收起后的跨应用复制和 Windows 不同编辑器上屏。仅通过库测试无法推断后台捕获的可靠性。
+
+## 手机键盘交互参考
+
+参考[微信输入法 Android 帮助](https://wxkeyboardcms-1258476243.file.myqcloud.com/page/help_index.android.html)中的空格滑动定位、收起键盘和编辑动作，以及[微信输入法应用说明](https://play.google.com/store/apps/details?hl=zh&id=com.tencent.wetype)中的长按置顶。参考[豆包输入法应用说明](https://play.google.com/store/apps/details?hl=zh&id=com.bytedance.android.doubaoime)中的简拼、纠错和两种拼音布局。
+
+EaIme 0.3.0 保留现有 Android 原生按键和 Inputx 离线词典。每次按字母只更新候选区，键帽间距画在触控范围内。简拼索引从词典的字音生成，纠错仅尝试相邻字母交换、重复字母和同排相邻键。常用语和剪贴板与输入候选分开。没有复制其他输入法的界面资源或接入语音服务。

@@ -35,16 +35,11 @@ internal class LoginAttempt : Closeable {
     private val state = secret()
     private val verifier = secret()
     val nonce = secret()
-    val url = "$ISSUER/login/oauth/authorize".toHttpUrl().newBuilder().apply {
-        addQueryParameter("client_id", CLIENT)
-        addQueryParameter("response_type", "code")
-        addQueryParameter("redirect_uri", redirect)
-        addQueryParameter("scope", "openid profile offline_access")
-        addQueryParameter("state", state)
-        addQueryParameter("nonce", nonce)
-        addQueryParameter("code_challenge_method", "S256")
-        addQueryParameter("code_challenge", encode(digest(verifier)))
-    }.build()
+    // The account page accepts only a port, never an arbitrary return URL.
+    // Keep one-time parameters out of the page request and its referrer.
+    val url = "https://alinko.cc/account?app=eaime".toHttpUrl().newBuilder()
+        .fragment("port=" + server.localPort + "&state=$state&nonce=$nonce&code_challenge=" +
+            encode(digest(verifier))).build()
 
     fun form(code: String) = FormBody.Builder().add("grant_type", "authorization_code")
         .add("client_id", CLIENT).add("redirect_uri", redirect).add("code", code)
@@ -59,7 +54,7 @@ internal class LoginAttempt : Closeable {
         val query = "http://$host${first[1]}".toHttpUrl()
         if (query.queryParameterValues("state") != listOf(state)) return null
         val issuers = query.queryParameterValues("iss")
-        if (issuers.isNotEmpty() && issuers != listOf(ISSUER)) return null
+        if (issuers != listOf(ISSUER)) return null
         if ("error" in query.queryParameterNames) return ""
         return query.queryParameterValues("code").singleOrNull()?.takeIf { it.isNotBlank() }
     }

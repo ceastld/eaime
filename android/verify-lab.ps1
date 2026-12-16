@@ -83,32 +83,67 @@ try {
     Assert-KeyboardHidden
     Invoke-LabTap 501 730 2000
     Get-LabScreen keys
-    Invoke-LabTap 712 1550 900
+    Invoke-LabTap 606 1477 900
     Get-LabScreen clips
     # Save the second visible entry. If the intervening sensitive copy got
     # through or if the IME only read the latest clip, the exact check fails.
-    Invoke-LabTap 950 2030 1000
-    Invoke-LabTap 136 1554
+    Invoke-LabTap 950 1934 1000
+    Invoke-LabTap 108 1475
     Invoke-LabTap 754 1979
-    Invoke-LabTap 803 1687
+    Invoke-LabTap 803 1650
     Invoke-LabTap 646 1830
     Invoke-LabTap 100 1830
-    Invoke-LabTap 907 1687
-    Invoke-LabTap 596 2115
-    Invoke-LabTap 430 1540 1000
+    Invoke-LabTap 907 1650
+    Get-LabScreen pinyin
+    Invoke-LabTap 528 2115
+    Invoke-LabTap 340 1475 1000
     Get-LabScreen phrases
-    Invoke-LabTap 319 1800 900
+    Invoke-LabTap 319 1740 900
     Invoke-LabTap 510 944 700
     Get-LabScreen verify
     $ui = Get-LabEditor
     if (!$ui.SelectSingleNode('//node[@text="exact=true clipboard=true"]')) { throw 'Exact text or clipboard check failed.' }
-    Invoke-LabTap 433 1541 900
-    Invoke-LabTap 239 1678 900
-    Invoke-LabTap 325 1800 760
+    Invoke-LabTap 334 1475 900
+    Invoke-LabTap 239 1600 900
+    Invoke-LabTap 325 1740 760
     $ui = Get-LabEditor
     $result = $ui.SelectSingleNode('//node[@class="android.widget.EditText"]').text
     if (!$result.EndsWith("收到，我先核对一下。" + [char]10 + "有进展就回复你。")) { throw 'Work tab commit failed.' }
     'PASS hidden capture, sensitive skip, nihao, exact favorite, unchanged clipboard, Work folder'
+
+    # Select only 你 from the expanded strip and then accept the remaining hao.
+    foreach ($point in @('750 1970','804 1660','643 1822','111 1822','909 1660','877 1474','933 1645','530 2120')) {
+        $x,$y = $point.Split(' ')
+        Invoke-LabTap $x $y 210
+    }
+    $editor = (Get-LabEditor).SelectSingleNode('//node[@class="android.widget.EditText"]')
+    if ($editor.text -cne ($result + '你好')) { throw "Partial candidate did not keep hao: $($editor.text)" }
+    Invoke-LabTap 100 1478
+    foreach ($point in @('792 1810','276 1810','276 1810','545 1650','792 1810')) {
+        $x,$y = $point.Split(' ')
+        Invoke-LabTap $x $y 165
+    }
+    Get-LabScreen nine
+    Invoke-LabTap 530 2120
+    Invoke-LabTap 100 1478
+    Invoke-LabTap 754 1979 140
+    Invoke-LabTap 643 1822 140
+    Invoke-LabTap 530 2120
+    $editor = (Get-LabEditor).SelectSingleNode('//node[@class="android.widget.EditText"]')
+    if ($editor.text -cne ($result + '你好你好你好')) { throw 'Nine-key or initials failed' }
+    'PASS partial candidates, 64426 and nh'
+
+    Invoke-LabDevice shell input swipe 530 2120 485 2120 390
+    Invoke-LabTap 710 2118
+    $editor = (Get-LabEditor).SelectSingleNode('//node[@class="android.widget.EditText"]')
+    if ($editor.text -cne ($result + '你好你好你。好')) { throw "Cursor drag failed: $($editor.text)" }
+    Invoke-LabDevice shell input swipe 62 1660 62 1560 290
+    $editor = (Get-LabEditor).SelectSingleNode('//node[@class="android.widget.EditText"]')
+    if ($editor.text -cne ($result + '你好你好你。1好')) { throw 'Upper symbol failed' }
+    Invoke-LabDevice shell input swipe 985 1977 985 1977 670
+    $after = (Get-LabEditor).SelectSingleNode('//node[@class="android.widget.EditText"]').text
+    if ($after.Length -ge $editor.text.Length-1 -or !$after.EndsWith('好')) { throw 'Hold delete failed' }
+    'PASS space cursor, flick symbol, hold delete'
 } finally {
     if ($installed -contains $appId) {
         & adb -s $Serial shell ime set $original

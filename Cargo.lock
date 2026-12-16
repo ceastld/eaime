@@ -78,6 +78,7 @@ dependencies = [
 name = "eaime"
 version = "0.1.0"
 dependencies = [
+ "inputx-fsa",
  "inputx-pinyin",
  "serde",
  "serde_json",

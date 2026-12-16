@@ -3,7 +3,9 @@ EaIme Android third-party notices
 The Pinyin dictionary and query implementation come from inputx-pinyin,
 inputx-pinyin-data-core and inputx-fsa 1.4.0 by GOLIA K.K.
 https://github.com/goliajp/inputx/tree/461b1b723cbd015053b7f6504f9b1ca3747954fa/core/crates/inputx-pinyin
-The dictionaries are used unmodified, without the optional bigram or trigram files.
+The original dictionary is included without optional bigram or trigram files.
+EaIme adds a compiled index for initials, prefix completion and phone keypad
+codes, and adjusts ranking with a separate, hand-written conversation list.
 This build uses the MIT option. See the included MIT and data license notices.
 
 Upstream identifies Unihan for character readings, jieba for phrases, pypinyin for

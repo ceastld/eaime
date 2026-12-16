@@ -1,0 +1,93 @@
+ni hao 你好
+wo de 我的
+wei xin 微信
+dou bao 豆包
+shu ru fa 输入法
+jian tie ban 剪贴板
+chang yong yu 常用语
+shou cang 收藏
+tong bu 同步
+ni hao ma 你好吗
+zai ma 在吗
+zai bu zai 在不在
+wo shi 我是
+wo zhi dao 我知道
+wo zhi dao le 我知道了
+wo bu zhi dao 我不知道
+wo men 我们
+ni men 你们
+wo yao 我要
+wo xiang 我想
+wo ai ni 我爱你
+wo xiang ni 我想你
+wo ye shi 我也是
+zhong guo ren 中国人
+wo shi zhong guo ren 我是中国人
+ni de 你的
+ta de 他的
+xie xie 谢谢
+xie xie ni 谢谢你
+bu ke qi 不客气
+bu yong xie 不用谢
+dui bu qi 对不起
+mei guan xi 没关系
+mei shi 没事
+mei you 没有
+hao de 好的
+hao a 好啊
+hao ba 好吧
+hao le 好了
+hao ma 好吗
+ke yi 可以
+ke yi ma 可以吗
+xing ma 行吗
+shou dao 收到
+ming bai 明白
+mei wen ti 没问题
+bu hao yi si 不好意思
+xin ku le 辛苦了
+deng yi xia 等一下
+shao deng 稍等
+ma shang 马上
+yi hui er 一会儿
+wo dao le 我到了
+zai jian 再见
+zao shang hao 早上好
+wan shang hao 晚上好
+wan an 晚安
+jin tian 今天
+ming tian 明天
+ming tian jian 明天见
+xia wu 下午
+xian zai 现在
+shen me 什么
+shen me shi hou 什么时候
+zen me 怎么
+zen me yang 怎么样
+wei shen me 为什么
+zai gan ma 在干嘛
+chi fan le ma 吃饭了吗
+da jia hao 大家好
+wo fa gei ni 我发给你
+gei wo 给我
+yi xia 一下
+bu shi 不是
+bu yong 不用
+shi de 是的
+zhen de 真的
+zhe ge 这个
+na ge 那个
+bu cuo 不错
+shi jian 时间
+di zhi 地址
+shou ji 手机
+dian nao 电脑
+pin yin 拼音
+jian pan 键盘
+zhong wen 中文
+ying wen 英文
+gong zuo 工作
+deng lu 登录
+wang zhi 网址
+fa song 发送
+lian jie 链接

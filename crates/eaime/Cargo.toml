@@ -6,8 +6,13 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+inputx-fsa = "=1.4.0"
 inputx-pinyin = { version = "=1.4.0", default-features = false }
 serde.workspace = true
 serde_json.workspace = true
 sha2 = "0.10"
 time = { version = "0.3", features = ["parsing"] }
+
+[build-dependencies]
+inputx-fsa = "=1.4.0"
+inputx-pinyin = { version = "=1.4.0", default-features = false }
