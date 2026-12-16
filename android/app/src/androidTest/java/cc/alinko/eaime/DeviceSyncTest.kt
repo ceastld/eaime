@@ -48,6 +48,12 @@ class DeviceSyncTest {
 
     @Test fun signInReadSaveAndLogOut() {
         val vault = Vault(context, "instrumentation-test")
+        // Resolve the actual manifest paths, including the APK MIME type.
+        val apk = context.cacheDir.resolve("updates/EaIme.apk")
+        val uriForInstall = androidx.core.content.FileProvider.getUriForFile(
+            context, context.packageName + ".updates", apk)
+        assertEquals("content", uriForInstall.scheme)
+        assertEquals("application/vnd.android.package-archive", context.contentResolver.getType(uriForInstall))
         vault.clear()
         val keys = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
         val pub = keys.public as RSAPublicKey

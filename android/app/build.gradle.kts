@@ -6,8 +6,8 @@ android {
         applicationId = "cc.alinko.eaime"
         minSdk = 29
         targetSdk = 37
-        versionCode = 5
-        versionName = "0.4.0"
+        versionCode = 6
+        versionName = "0.4.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resValue("string", "app_name", "Ea 输入法")
     }

@@ -21,7 +21,7 @@
         <activity android:name=".BrowseFavorites" android:exported="false" />
         <provider android:name=".UpdateFiles" android:authorities="${applicationId}.updates"
             android:exported="false" android:grantUriPermissions="true">
-            <meta-data android:name="android.support.FILE_PROVIDER" android:resource="@xml/update_files" />
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/update_files" />
         </provider>
         <service android:name=".Keyboard" android:exported="true"
             android:permission="android.permission.BIND_INPUT_METHOD">
