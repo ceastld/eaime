@@ -1,5 +1,5 @@
 # Requires a fresh, headless Pixel 5 AVD. Installs only disposable test packages.
-param([string]$Serial = 'emulator-5590')
+param([string]$Serial = 'emulator-5590', [string]$ReleaseApk)
 $ErrorActionPreference = 'Stop'
 if ($Serial -notmatch '^emulator-\d+$') { throw 'Use the dedicated emulator.' }
 function Invoke-LabDevice {
@@ -38,27 +38,35 @@ if ((Invoke-LabDevice emu avd name | Select-Object -First 1).Trim() -ne 'eaime_l
 }
 if (Invoke-LabDevice shell pm list packages cc.alinko.eaime) { throw 'Start with a fresh AVD without EaIme packages.' }
 $original = (Invoke-LabDevice shell settings get secure default_input_method).Trim()
-$ime = 'cc.alinko.eaime.lab/cc.alinko.eaime.Keyboard'
+$appId = if ($ReleaseApk) { 'cc.alinko.eaime' } else { 'cc.alinko.eaime.lab' }
+$ime = if ($ReleaseApk) { "$appId/.Keyboard" } else { "$appId/cc.alinko.eaime.Keyboard" }
 $evidence = (New-Item -ItemType Directory -Path "$PSScriptRoot/../.tmp/evidence" -Force).FullName
 $installed = @()
 try {
     foreach ($module in @("app", "probe")) {
-        $package = if ($module -eq 'app') { 'cc.alinko.eaime.lab' } else { 'cc.alinko.eaime.probe' }
-        Invoke-LabDevice install "$PSScriptRoot/$module/build/outputs/apk/debug/$module-debug.apk"
+        $package = if ($module -eq 'app') { $appId } else { 'cc.alinko.eaime.probe' }
+        $apk = if ($module -eq 'app' -and $ReleaseApk) { $ReleaseApk } else {
+            "$PSScriptRoot/$module/build/outputs/apk/debug/$module-debug.apk"
+        }
+        Invoke-LabDevice install $apk
         $installed += $package
     }
     Invoke-LabDevice shell pm list packages -U cc.alinko.eaime
     $instrumentation = "$PSScriptRoot/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
-    if (Test-Path -LiteralPath $instrumentation) {
+    if (!$ReleaseApk -and (Test-Path -LiteralPath $instrumentation)) {
         Invoke-LabDevice install $instrumentation
         $installed += 'cc.alinko.eaime.lab.test'
         $test = Invoke-LabDevice shell am instrument -w -e class cc.alinko.eaime.DeviceSyncTest cc.alinko.eaime.lab.test/androidx.test.runner.AndroidJUnitRunner
         if (!($test -match 'OK \(1 test\)')) { throw "Device account test failed: $test" }
         'PASS account sign-in, encrypted queue, server acknowledgement, account separation, logout'
     }
+    for ($attempt = 0; $attempt -lt 15; $attempt++) {
+        if ((Invoke-LabDevice shell ime list -a -s) -contains $ime) { break }
+        Start-Sleep -Milliseconds 500
+    }
     Invoke-LabDevice shell ime enable $ime
     Invoke-LabDevice shell ime set $ime
-    Invoke-LabDevice shell am start -W -n cc.alinko.eaime.lab/cc.alinko.eaime.Setup | Out-Null
+    Invoke-LabDevice shell am start -W -n "$appId/cc.alinko.eaime.Setup" | Out-Null
     Start-Sleep -Seconds 2
     Get-LabScreen setup
     $setup = Get-LabEditor
@@ -102,7 +110,7 @@ try {
     if (!$result.EndsWith("收到，我先核对一下。" + [char]10 + "有进展就回复你。")) { throw 'Work tab commit failed.' }
     'PASS hidden capture, sensitive skip, nihao, exact favorite, unchanged clipboard, Work folder'
 } finally {
-    if ($installed -contains 'cc.alinko.eaime.lab') {
+    if ($installed -contains $appId) {
         & adb -s $Serial shell ime set $original
         & adb -s $Serial shell ime disable $ime
     }

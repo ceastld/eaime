@@ -149,7 +149,10 @@ jobs:
         run: |
           set -euo pipefail
           apksigner verify --verbose --print-certs EaIme.apk | tee "$RUNNER_TEMP/signature"
-          grep -Fxi 'Signer #1 certificate SHA-256 digest: 914ba77d70e292409412ce4b57caf06add7950f18b28f734e7e45a83984006b1' "$RUNNER_TEMP/signature"
+          # Build Tools 37 prefixes the digest with its signing scheme (e.g. "V3.0 Signer:").
+          grep -Fx 'Number of signers: 1' "$RUNNER_TEMP/signature"
+          signer=$(awk '/ certificate SHA-256 digest: / { print tolower($NF) }' "$RUNNER_TEMP/signature")
+          [[ "$signer" == '914ba77d70e292409412ce4b57caf06add7950f18b28f734e7e45a83984006b1' ]]
           zipalign -c -P 16 4 EaIme.apk
           sha256sum EaIme.apk > EaIme.apk.sha256
           args=(--generate-notes)

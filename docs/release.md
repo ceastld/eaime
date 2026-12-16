@@ -29,3 +29,5 @@ apksigner verify --verbose --print-certs EaIme.apk
 ```
 
 公开版证书 SHA-256 为 `914ba77d70e292409412ce4b57caf06add7950f18b28f734e7e45a83984006b1`。
+
+核对签名后，可在 README 指定的独立 Android 14 模拟器上运行 `pwsh ./android/verify-lab.ps1 -ReleaseApk ./EaIme.apk`。先运行一次 `pwsh ./android/build.ps1` 生成独立测试应用。脚本会短暂切换测试机的默认输入法，验证剪贴板、拼音和常用语，完成后恢复原输入法并卸载本轮安装的两个应用。
