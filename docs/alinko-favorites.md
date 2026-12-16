@@ -15,9 +15,15 @@
 
 [登录](../android/app/src/main/java/cc/alinko/eaime/AlinkoLogin.kt)沿用 BetterClip Android 的公开客户端、外部浏览器授权和随机回环端口，校验 PKCE 相关参数、state、nonce、签名、令牌受众和刷新前后的账号。参见 [RFC 8252](https://www.rfc-editor.org/rfc/rfc8252.html#section-7.3)。[API](../android/app/src/main/java/cc/alinko/eaime/CloudApi.kt)固定使用 Alinko 账号域名的 HTTPS，不跟随重定向。只有带短期收藏授权的请求才读写收藏。账号凭据、收藏缓存和待提交项使用 [Android Keystore](https://developer.android.com/privacy-and-security/keystore) 的 AES-GCM 密钥，缓存绑定账号主体。
 
-[共享 Rust 逻辑](../crates/eaime/src/sync.rs)将完整快照缩减为键盘需要的字段，舍弃旧文档、附件和命令正文。账号缓存只用于读取。提交只发送新增项和最新的根目录顺序，不把缓存覆盖回服务端。相同提交使用稳定的请求 ID。版本冲突后读取新的收藏树，再按 ID 补交，服务端已有的同 ID 内容优先。手机未实现图片下载、图片上屏、文件传输或对旧条目的编辑。
+[共享 Rust 逻辑](../crates/eaime/src/sync.rs)将完整快照缩减为键盘需要的字段，只保留图片资源的哈希、大小和扩展名，舍弃旧文档和命令正文。账号缓存只用于读取。提交只发送新增项和最新的根目录顺序，不把缓存覆盖回服务端。相同提交使用稳定的请求 ID。版本冲突后读取新的收藏树，再按 ID 补交，服务端已有的同 ID 内容优先。手机不支持图片直接上屏、任意文件传输或对旧条目的编辑。
 
-## 本地验证
+## 0.4.0 图片收藏
+
+手机从系统分享接收一张图片，或由用户通过系统文档选择器授权访问。应用只在用户确认后排队上传。待传原图与队列分开加密，绑定账号和条目 ID。先查询缺失资源，再按 SHA-256 上传原图，最后提交 ImageClipItem。桌面端根据 imagePath 和 resources 的对应关系还原附件。收到服务端确认后才删除加密待传原图。图片预览按需取回并校验大小与哈希。
+
+联调覆盖 Android 分享预览、确认前零上传、加密队列和账号隔离。另用真实收藏服务的测试实例接收图片，通过 BetterClip 导入临时数据库，关闭并重开后核对文件和重新导出的附件字节。
+
+## 0.2.0 本地验证
 
 2026-12-16（北京时间），调试 APK 的 SHA-256 为 `0189D961C44E9A06E6EA34E6A44734255508B34A290C38A72E99288E4AC49772`。复测入口为 [verify-sync.ps1](../android/verify-sync.ps1)。Android 设备测试仅用于专属模拟器。所有数据均为临时生成的测试内容。
 

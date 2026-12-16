@@ -15,6 +15,7 @@ internal data class Composition(
 
 internal object Native {
     init { System.loadLibrary("eaime_android") }
+    @JvmStatic external fun checkUpdate(metadata: String, version: String): String?
     @JvmStatic private external fun lookup(input: String, pinned: String): String?
     fun compose(input: String, pin: String = ""): Composition {
         if (input.isEmpty()) return Composition()

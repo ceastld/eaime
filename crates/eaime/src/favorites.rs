@@ -26,6 +26,7 @@ struct Record {
     #[serde(default)]
     name: String,
     body_text: Option<String>,
+    photo: Option<crate::sync::Image>,
     description: Option<String>,
     parent_id: Option<String>,
     #[serde(default)]
@@ -57,6 +58,8 @@ pub struct Row<'a> {
     pub kind: &'a str,
     /// Missing for non-text items. A command or its parameters must never become a paste.
     pub text: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub photo: Option<&'a crate::sync::Image>,
 }
 
 pub struct Favorites {
@@ -206,6 +209,7 @@ impl Favorites {
                     title: &r.name,
                     kind: &r.kind,
                     text,
+                    photo: r.photo.as_ref(),
                 });
             }
         }

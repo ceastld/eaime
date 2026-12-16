@@ -10,6 +10,15 @@ pub struct Addition {
     pub id: String,
     pub text: String,
     pub created: String,
+    #[serde(default)]
+    pub image: Option<Image>,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+pub struct Image {
+    pub sha256: String,
+    pub size: u64,
+    pub extension: String,
 }
 
 #[derive(Serialize)]
@@ -43,6 +52,32 @@ fn portable(add: &Addition) -> Result<Value, &'static str> {
         .chars()
         .take(48)
         .collect();
+    // The desktop resolves the same logical path in record.imagePath and
+    // resources. Never send a phone path, original filename or content URI.
+    if let Some(image) = &add.image {
+        if image.sha256.len() != 64
+            || !image
+                .sha256
+                .bytes()
+                .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
+            || !(1..=16 * 1024 * 1024).contains(&image.size)
+            || !matches!(image.extension.as_str(), "png" | "jpg" | "webp")
+        {
+            return Err("invalid image attachment");
+        }
+        let path = format!("{}.{}", add.id, image.extension);
+        return Ok(json!({
+            "format": 1, "document": null,
+            "resources": { (path.clone()): {
+                "sha256": image.sha256, "byte_len": image.size, "extension": image.extension
+            }},
+            "record": {
+                "id": add.id, "parentId": null, "isFolder": false, "name": title,
+                "kind": "ImageClipItem", "imagePath": path, "filePaths": [], "children": [],
+                "sourceClipId": null, "createTime": add.created, "updateTime": add.created
+            }
+        }));
+    }
     let link = ["https://", "http://"].iter().any(|p| {
         add.text.strip_prefix(p).is_some_and(|s| {
             !s.is_empty() && !s.starts_with('/') && !s.contains(char::is_whitespace)
@@ -61,6 +96,20 @@ fn portable(add: &Addition) -> Result<Value, &'static str> {
 
 /// Remove fields the IME must never execute, display or send back to the service.
 fn compact(entry: &mut Value) -> Result<(), &'static str> {
+    // A compacted replica is fed back to plan() on subsequent syncs.
+    let photo = if entry["record"]["kind"] == "ImageClipItem" {
+        let record = &entry["record"];
+        if let Some(path) = record["imagePath"].as_str() {
+            let resource = &entry["resources"][path];
+            Some(
+                json!({"sha256":resource["sha256"], "size":resource["byte_len"], "extension":resource["extension"]}),
+            )
+        } else {
+            record.get("photo").cloned()
+        }
+    } else {
+        None
+    };
     let e = entry.as_object_mut().ok_or("invalid entry")?;
     e.retain(|k, _| matches!(k.as_str(), "format" | "record"));
     let r = e
@@ -84,6 +133,13 @@ fn compact(entry: &mut Value) -> Result<(), &'static str> {
                 | "updateTime"
         ) || (text && k == "bodyText")
     });
+    if let Some(image) = photo.and_then(|p| serde_json::from_value::<Image>(p).ok())
+        && (1..=16 * 1024 * 1024).contains(&image.size)
+        && image.sha256.len() == 64
+        && image.sha256.bytes().all(|b| b.is_ascii_hexdigit())
+    {
+        r.insert("photo".into(), json!(image));
+    }
     Ok(())
 }
 
@@ -145,7 +201,23 @@ mod tests {
             id: "a".repeat(32),
             text: "  你好 🌱\r\n第二行  ".into(),
             created: "2026-12-16T00:00:00Z".into(),
+            image: None,
         }
+    }
+    #[test]
+    fn screenshot_uses_a_single_portable_resource() {
+        let mut item = row();
+        item.image = Some(Image {
+            sha256: "a".repeat(64),
+            size: 128,
+            extension: "png".into(),
+        });
+        let value = portable(&item).unwrap();
+        let path = value["record"]["imagePath"].as_str().unwrap();
+        assert_eq!(value["record"]["kind"], "ImageClipItem");
+        assert_eq!(value["resources"][path]["byte_len"], 128);
+        item.image.as_mut().unwrap().extension = "../photo.jpg".into();
+        assert!(portable(&item).is_err());
     }
     #[test]
     fn only_upsert_the_new_row_and_preserve_exact_text() {

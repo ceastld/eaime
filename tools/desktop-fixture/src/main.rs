@@ -24,11 +24,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         Some("verify") => {
             let input: Value = serde_json::from_reader(std::io::stdin().lock())?;
             let before = export_favorites(&store, &paths, &limits)?;
+            let mut blobs = before.blobs;
+            let image = input
+                .get("photoBytes")
+                .map(|v| serde_json::from_value::<Vec<u8>>(v.clone()))
+                .transpose()?;
+            if let Some(raw) = &image {
+                let sha = input["photoHash"].as_str().ok_or("no photo hash")?;
+                blobs.insert(sha.to_owned(), raw.clone());
+            }
             let plan = ApplyPlan {
                 expected_revision: before.revision,
                 entries: serde_json::from_value(input["entries"].clone())?,
                 roots: serde_json::from_value(input["roots"].clone())?,
-                blobs: before.blobs,
+                blobs,
                 receipt: None,
             };
             apply_favorites(&store, &paths, &plan, &limits)?;
@@ -40,6 +49,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 return Err("desktop text mismatch".into());
             }
             let after = export_favorites(&reopened, &paths, &limits)?;
+            if let Some(raw) = image {
+                let id = input["photoId"].as_str().ok_or("no photo id")?;
+                let photo = reopened.get_favor(id)?;
+                assert_eq!(photo.kind.as_str(), "ImageClipItem");
+                let path = photo.image_path.ok_or("no photo file")?;
+                assert_eq!(std::fs::read(path)?, raw);
+                assert_eq!(
+                    after.blobs.get(input["photoHash"].as_str().unwrap()),
+                    Some(&raw)
+                );
+            }
             assert_eq!(after.roots, plan.roots);
             assert!(after.issues.is_empty());
             println!("desktop verified");

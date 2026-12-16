@@ -25,6 +25,20 @@ fn reply(env: &mut JNIEnv<'_>, compute: impl FnOnce(&mut JNIEnv<'_>) -> Option<S
 }
 
 #[unsafe(no_mangle)]
+pub extern "system" fn Java_cc_alinko_eaime_Native_checkUpdate(
+    mut env: JNIEnv,
+    _: JClass,
+    metadata: JString,
+    version: JString,
+) -> jstring {
+    reply(&mut env, |env| {
+        let raw: String = env.get_string(&metadata).ok()?.into();
+        let installed: String = env.get_string(&version).ok()?.into();
+        serde_json::to_string(&eaime::release::check(&raw, &installed).ok()?).ok()
+    })
+}
+
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_cc_alinko_eaime_Native_plan(
     mut env: JNIEnv,
     _: JClass,

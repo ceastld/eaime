@@ -101,6 +101,23 @@ internal class CloudApi(client: OkHttpClient = OkHttpClient()) : FavoritesRemote
 
     override fun version(account: Account) = obj(post(account, "head"))["version"].asLong
 
+    override fun upload(account: Account, photo: Photo, read: () -> ByteArray) {
+        val hash = photo.sha256
+        require(hash.matches(Regex("[0-9a-f]{64}")))
+        val missing = obj(post(account, "missing", mapOf("hashes" to listOf(hash))))["missing"].asJsonArray
+        if (missing.size() == 0) return
+        require(missing.single().asString == hash)
+        val bytes = read().also(photo::validate)
+        obj(post(account, "upload/$hash", bytes.toRequestBody("application/octet-stream".toMediaType())))
+    }
+
+    fun download(account: Account, photo: Photo): ByteArray {
+        require(photo.sha256.matches(Regex("[0-9a-f]{64}")))
+        return send(post(account, "download/" + photo.sha256), MAX_PHOTO.toLong()) {
+            it.readBytes().also(photo::validate)
+        }
+    }
+
     override fun read(account: Account): String =
         send(post(account, "read"), 64L * 1024 * 1024) { it.bufferedReader().readText() }
 

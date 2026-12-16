@@ -59,6 +59,11 @@ internal class Alinko(context: Context, private val apiFactory: () -> CloudApi =
                 checkSession(ticket)
                 vault.save(subject, value)
             }
+        }, { item ->
+            synchronized(gate) {
+                checkSession(ticket)
+                vault.photo(subject, item.id)
+            }
         }) {
             main.post {
                 if (ticket == epoch) state = updated()
@@ -167,7 +172,7 @@ internal class Alinko(context: Context, private val apiFactory: () -> CloudApi =
         storage.execute {
             val ok = runCatching { checkSession(ticket); target.enqueue(items()) }.isSuccess
             main.post {
-                if (ticket != epoch) return@post
+                if (ticket != epoch) { done(false); return@post }
                 done(ok)
                 if (ok) {
                     if (state.busy) refreshAgain = true else refresh()
@@ -185,6 +190,36 @@ internal class Alinko(context: Context, private val apiFactory: () -> CloudApi =
         vault.remember(renewed)
         account = renewed
         return renewed
+    }
+
+    fun discardPendingPhoto(id: String) {
+        val target = shelf ?: return
+        if (state.busy || state.signingIn || id !in target.view.waiting) return
+        val ticket = epoch
+        state = updated(busy = true)
+        storage.execute {
+            val result = runCatching { checkSession(ticket); target.removePendingPhoto(id) }
+            main.post {
+                if (ticket != epoch) return@post
+                state = updated(false, if (result.isSuccess) "" else "移除待传图片失败")
+                if (result.isSuccess) refresh()
+            }
+        }
+    }
+
+    fun photo(id: String, meta: Photo, done: (ByteArray?) -> Unit) {
+        val ticket = epoch
+        val client = api
+        val queued = state.view?.waiting?.contains(id) == true
+        network.execute {
+            val bytes = runCatching {
+                checkSession(ticket)
+                val owner = checkNotNull(account)
+                if (queued) vault.photo(owner.subject, id).also(meta::validate)
+                else client.download(authorized(ticket, client, false), meta)
+            }.getOrNull()
+            main.post { if (ticket == epoch) done(bytes) }
+        }
     }
 
     fun refresh() {

@@ -3,6 +3,7 @@ use inputx_pinyin::PinyinEngine;
 use serde::Serialize;
 pub mod composition;
 pub mod favorites;
+pub mod release;
 pub mod sync;
 
 pub struct Pinyin {

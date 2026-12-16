@@ -14,6 +14,7 @@ import android.widget.TextView
 import android.widget.Toast
 
 class Setup : Activity() {
+    private lateinit var updates: UpdatePanel
     private val library by lazy { Library(this) }
     private val cloud by lazy { Alinko.from(this) }
     private lateinit var account: android.widget.LinearLayout
@@ -27,10 +28,28 @@ class Setup : Activity() {
         val page = line(true).apply {
             setBackgroundColor(base)
             setPadding(dp(16), dp(26), dp(16), dp(20))
-            put(label("Ea 输入法", 28), 44)
-            put(label("拼音全键与九键   /   常用语   /   剪贴板", 14, muted), 32)
+            updates = UpdatePanel(this@Setup, savedInstanceState)
+            put(line().apply {
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                put(label("Ea 输入法", 26), 48, 1.6f, 0)
+                put(updates.button, 48, 1f, 0)
+            }, 54)
+            put(label("同一账号，手机和电脑共用收藏", 14, muted), 32)
+            put(line().apply {
+                put(key("发截图到电脑", accent, 16) {
+                    startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                        type = "image/*"
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                    }, 2)
+                }, 52, 1.45f)
+                put(key("我的收藏", Color.WHITE, 16) {
+                    startActivity(Intent(this@Setup, BrowseFavorites::class.java))
+                }, 52, 1f)
+            }, 56)
+            put(label("也可在截图或相册里点「分享 → 发到电脑 · Ea 收藏」。无需切换输入法。", 13, muted), 52)
             account = line(true)
             addView(account)
+            put(label("输入法设置", 18), 42)
             put(key("1   在系统设置中启用", accent) {
                 startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
             }, 48)
@@ -104,7 +123,7 @@ class Setup : Activity() {
                 else -> {
                     val note = when {
                         s.message.isNotBlank() -> s.message
-                        !s.signedIn -> "在 alinko.cc/account 登录电脑上的同一账号，即可将收藏当常用语。"
+                        !s.signedIn -> "登录电脑上使用的 Alinko 账号。电脑端需在 BetterClip 开启云端收藏。"
                         s.busy -> "正在同步收藏…"
                         s.syncedAt > 0 -> "上次同步 " + android.text.format.DateFormat.format("HH:mm:ss", s.syncedAt)
                         else -> "正在使用账号缓存"
@@ -149,9 +168,25 @@ class Setup : Activity() {
         cloud.remove(update)
         super.onStop()
     }
-    override fun onResume() { super.onResume(); refresh() }
+    override fun onResume() { super.onResume(); refresh(); updates.resume() }
+    override fun onSaveInstanceState(outState: Bundle) {
+        updates.save(outState)
+        super.onSaveInstanceState(outState)
+    }
+    override fun onDestroy() {
+        updates.close()
+        super.onDestroy()
+    }
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 2 && resultCode == RESULT_OK) data?.data?.let { uri ->
+            startActivity(Intent(this, SendImage::class.java).apply {
+                action = Intent.ACTION_SEND
+                type = "image/*"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            })
+        }
         if (requestCode == 1 && resultCode == RESULT_OK) data?.data?.let { uri ->
             load { checkNotNull(contentResolver.openInputStream(uri)) }
         }

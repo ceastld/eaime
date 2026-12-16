@@ -25,6 +25,11 @@ Kotlin stdlib 2.2.21 and JetBrains annotations 13.0 — JetBrains
 OkHttp 5.4.0 and Okio 3.17.0 — Square
 Gson 2.14.0 and Error Prone annotations 2.48.0 — Google
 AndroidX annotation 1.10.0, startup 1.2.0 and tracing 1.0.0 — Android Open Source Project
+AndroidX Core 1.19.0, core-viewtree 1.0.0, collection 1.4.2, lifecycle 2.6.2,
+concurrent-futures 1.1.0, versionedparcelable 1.1.1, annotation-experimental
+1.4.1 and interpolator 1.0.0 — Android Open Source Project
+Kotlinx Coroutines 1.9.0 — JetBrains
+Guava ListenableFuture 1.0 — Google
 
 See LICENSE-APACHE-2.0.txt for the Apache license and RUST-NOTICES.txt for
 Rust dependency versions and additional notices. LICENSE-UNICODE.txt also

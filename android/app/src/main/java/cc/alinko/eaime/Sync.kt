@@ -4,13 +4,27 @@ import java.time.Instant
 import java.util.UUID
 
 internal interface FavoritesRemote {
+    fun upload(account: Account, photo: Photo, read: () -> ByteArray) {
+        throw UnsupportedOperationException("Image transfer unavailable")
+    }
     fun read(account: Account): String
     fun version(account: Account): Long
     fun commit(account: Account, operation: String): Long
 }
 
+internal const val MAX_PHOTO = 16 * 1024 * 1024
+internal fun ByteArray.digestHex(): String =
+    java.security.MessageDigest.getInstance("SHA-256").digest(this).joinToString("") { "%02x".format(it) }
+
+internal class Photo(val sha256: String, val size: Int, val extension: String) {
+    fun validate(bytes: ByteArray) {
+        require(bytes.size == size && size in 1..MAX_PHOTO && bytes.digestHex() == sha256)
+    }
+}
+
 internal class Addition(val text: String, val id: String = UUID.randomUUID().toString().replace("-", ""),
-    val created: String = Instant.now().toString())
+    val created: String = Instant.now().toString(), val image: Photo? = null,
+    @Transient var content: ByteArray? = null)
 
 internal class Replica(val base: String? = null, val pending: List<Addition> = emptyList()) {
     fun plan(): Plan {
@@ -21,17 +35,18 @@ internal class Replica(val base: String? = null, val pending: List<Addition> = e
 }
 internal class InvalidSnapshot : Exception()
 internal class Plan(val baseVersion: Long, val view: String, val commit: String?)
-internal class ShelfView(val source: String, val pending: Int)
+internal class ShelfView(val source: String, val pending: Int, val waiting: Set<String> = emptySet())
 
 /**
  * One shelf per authenticated session. A single network worker exchanges only explicit new rows.
  * Additions on the storage worker are durable immediately, even during an outstanding fetch.
  */
 internal class Shelf(initial: Replica, private val persist: (Replica) -> Unit,
+                     private val loadPhoto: (Addition) -> ByteArray = { checkNotNull(it.content) },
                      private val changed: () -> Unit = {}) {
     private var replica = initial
     private var plan = replica.plan()
-    @Volatile var view = ShelfView(plan.view, initial.pending.size)
+    @Volatile var view = ShelfView(plan.view, initial.pending.size, initial.pending.map { it.id }.toSet())
         private set
 
     @Synchronized private fun install(next: Replica) {
@@ -39,11 +54,16 @@ internal class Shelf(initial: Replica, private val persist: (Replica) -> Unit,
         persist(next)
         replica = next
         plan = nextPlan
-        view = ShelfView(nextPlan.view, next.pending.size)
+        view = ShelfView(nextPlan.view, next.pending.size, next.pending.map { it.id }.toSet())
         changed()
     }
 
     @Synchronized fun add(text: String) = enqueue(listOf(Addition(text)))
+
+    @Synchronized fun removePendingPhoto(id: String) {
+        val item = replica.pending.single { it.id == id && it.image != null }
+        install(Replica(replica.base, replica.pending - item))
+    }
 
     @Synchronized fun enqueue(items: List<Addition>) {
         val staged = Replica(replica.base, (replica.pending + items).distinctBy { it.id })
@@ -81,6 +101,10 @@ internal class Shelf(initial: Replica, private val persist: (Replica) -> Unit,
                 return
             }
             val version = try {
+                for (item in sent) {
+                    val photo = item.image ?: continue
+                    remote.upload(account, photo) { loadPhoto(item) }
+                }
                 remote.commit(account, operation)
             } catch (e: HttpFailure) {
                 if (e.status != 409 || ++conflicts > 3) throw e

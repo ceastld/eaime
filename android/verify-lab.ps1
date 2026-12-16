@@ -58,7 +58,7 @@ try {
         $installed += 'cc.alinko.eaime.lab.test'
         $test = Invoke-LabDevice shell am instrument -w -e class cc.alinko.eaime.DeviceSyncTest cc.alinko.eaime.lab.test/androidx.test.runner.AndroidJUnitRunner
         if (!($test -match 'OK \(1 test\)')) { throw "Device account test failed: $test" }
-        'PASS account sign-in, encrypted queue, server acknowledgement, account separation, logout'
+        'PASS account sign-in, share preview, encrypted screenshot, upload, acknowledgement, account separation, logout'
     }
     for ($attempt = 0; $attempt -lt 15; $attempt++) {
         if ((Invoke-LabDevice shell ime list -a -s) -contains $ime) { break }
@@ -71,7 +71,9 @@ try {
     Get-LabScreen setup
     $setup = Get-LabEditor
     Invoke-SetupButton $setup '记录新复制的文字'
-    Invoke-SetupButton $setup '载入示例'
+    Invoke-LabDevice shell input swipe 495 1920 495 820 400
+    Start-Sleep -Milliseconds 500
+    Invoke-SetupButton (Get-LabEditor) '载入示例'
     Start-Sleep -Seconds 1
     Invoke-LabDevice shell am start -W -n cc.alinko.eaime.probe/.Source | Out-Null
     Start-Sleep -Seconds 2

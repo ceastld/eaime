@@ -149,6 +149,29 @@ class SyncTest {
             pc.commit(fixture,operation(3,emptyMap<String,String>(),roots,listOf(phoneKey)))
             restarted.sync(ime,fixture)
             assertEquals(1, rows(restarted,"").size())
+            // Real content-addressed upload, a restart and an independent PC download.
+            val png = java.util.Base64.getDecoder().decode(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=")
+            val photo = Photo(png.digestHex(), png.size, "png")
+            val addition = Addition("手机截图", image=photo, content=png)
+            val imageShelf = Shelf(Replica(restarted.view.source), { disk = json.toJson(it) })
+            imageShelf.enqueue(listOf(Addition(text), addition))
+            assertFalse(disk.contains("iVBOR"))
+            val restored = Shelf(json.fromJson(disk, Replica::class.java), {}, { png })
+            restored.sync(ime,fixture)
+            assertEquals(0,restored.view.pending)
+            val transferred = parse(pc.read(fixture))
+            val synced = transferred["entries"].asJsonObject
+            val imageRow = rows(restored,"").map { it.asJsonObject }.single { it["kind"].asString == "ImageClipItem" }
+            assertEquals(photo.sha256,imageRow["photo"].asJsonObject["sha256"].asString)
+            val contents = pc.download(fixture,photo)
+            assertArrayEquals(png,contents)
+            val phoneId = synced.keySet().single { it !in seed.keySet() && it != "favor/" + addition.id }
+            transferred.addProperty("phone", phoneId.removePrefix("favor/"))
+            transferred.addProperty("photoId", addition.id)
+            transferred.addProperty("photoHash", photo.sha256)
+            transferred.add("photoBytes",json.toJsonTree(contents.map { it.toInt() and 255 }))
+            assertEquals("desktop verified",desktopCall("verify", transferred.toString()))
         } finally {
             node.outputStream.close()
             if (!node.waitFor(5,TimeUnit.SECONDS)) node.destroyForcibly()

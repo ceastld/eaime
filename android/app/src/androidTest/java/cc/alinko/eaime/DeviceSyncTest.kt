@@ -1,6 +1,12 @@
 package cc.alinko.eaime
 
 import androidx.test.platform.app.InstrumentationRegistry
+import android.content.Intent
+import android.content.ContentValues
+import android.provider.MediaStore
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
 import com.google.gson.JsonObject
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -24,6 +30,12 @@ class DeviceSyncTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
     private fun main(run: () -> Unit) = instrumentation.runOnMainSync(run)
+    private fun view(root: View, label: String): TextView? {
+        if (root is TextView && root.text.toString() == label) return root
+        if (root is ViewGroup) for (i in 0 until root.childCount)
+            view(root.getChildAt(i),label)?.let { return it }
+        return null
+    }
     private fun await(check: () -> Boolean) {
         repeat(150) {
             var ok = false
@@ -48,6 +60,10 @@ class DeviceSyncTest {
         val ready = ArrayBlockingQueue<HttpUrl>(1)
         val revoked = ArrayBlockingQueue<Boolean>(1)
         var version = 8
+        val posted = ArrayBlockingQueue<ByteArray>(1)
+        val resumeUpload = java.util.concurrent.CountDownLatch(1)
+        val png = Base64.getDecoder().decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=")
         val transport = OkHttpClient.Builder().addInterceptor { chain ->
             val req = chain.request()
             val payload: Any = when (req.url.encodedPath.substringAfterLast('/')) {
@@ -66,6 +82,13 @@ class DeviceSyncTest {
                 }
                 "grant" -> mapOf("grant" to "fixture")
                 "head" -> mapOf("version" to version)
+                "missing" -> mapOf("missing" to listOf(png.digestHex()))
+                png.digestHex() -> {
+                    if (!req.url.encodedPath.contains("/upload/")) throw java.io.IOException()
+                    posted.add(Buffer().apply { req.body!!.writeTo(this) }.readByteArray())
+                    check(resumeUpload.await(20,TimeUnit.SECONDS))
+                    emptyMap<String,String>()
+                }
                 "read" -> json.fromJson(sample,JsonObject::class.java)
                 "commit" -> {
                     val body = Buffer().apply { req.body!!.writeTo(this) }.readUtf8()
@@ -110,6 +133,44 @@ class DeviceSyncTest {
         assertTrue(Native.project(cached.base!!, "")!!.contains("手机上的常用语"))
         val encrypted = context.noBackupFilesDir.resolve("instrumentation-test-favorites.bin").readBytes()
         assertFalse(encrypted.decodeToString().contains("手机上的常用语"))
+        // Exercise the share target through Android's actual MediaStore provider.
+        val shared = Alinko::class.java.getDeclaredField("instance").apply { isAccessible = true }
+        val previous = shared.get(null)
+        val resolver = context.contentResolver
+        val uri = checkNotNull(resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME,"eaime-fixture.png")
+            put(MediaStore.Images.Media.MIME_TYPE,"image/png")
+        }))
+        try {
+            checkNotNull(resolver.openOutputStream(uri)).use { it.write(png) }
+            shared.set(null, manager)
+            val screen = instrumentation.startActivitySync(Intent(context, SendImage::class.java).apply {
+                action = Intent.ACTION_SEND
+                type = "image/png"
+                putExtra(Intent.EXTRA_STREAM,uri)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            })
+            val button = "收藏并发到电脑"
+            await { view(screen.window.decorView,button) != null }
+            assertTrue(posted.isEmpty())
+            main { checkNotNull(view(screen.window.decorView,button)).performClick() }
+            assertArrayEquals(png,posted.poll(15,TimeUnit.SECONDS))
+            val queued = vault.restore("lab-user").pending.single()
+            assertNull(queued.content)
+            assertArrayEquals(png,vault.photo("lab-user",queued.id))
+            assertTrue(runCatching { vault.photo("other",queued.id) }.isFailure)
+            resumeUpload.countDown()
+            val op = checkNotNull(captured.poll(15,TimeUnit.SECONDS))
+            val image = op["upserts"].asJsonObject.entrySet().single().value.asJsonObject["record"]
+            assertEquals("ImageClipItem",image.asJsonObject["kind"].asString)
+            await { view(screen.window.decorView,"已同步到 Alinko 收藏") != null && !manager.state.busy }
+            assertTrue(runCatching { vault.photo("lab-user",queued.id) }.isFailure)
+            main { screen.finish() }
+        } finally {
+            resumeUpload.countDown()
+            shared.set(null,previous)
+            resolver.delete(uri,null,null)
+        }
         main { manager.logout(); assertNull(manager.state.view) }
         await { !manager.state.loading }
         assertNull(vault.restore())
