@@ -44,10 +44,12 @@ pub extern "system" fn Java_cc_alinko_eaime_Native_lookup(
     mut env: JNIEnv,
     _: JClass,
     letters: JString,
+    pinned: JString,
 ) -> jstring {
     reply(&mut env, |env| {
         let input: String = env.get_string(&letters).ok()?.into();
-        ENGINE.with(|p| serde_json::to_string(&p.compose(&input)).ok())
+        let pin: String = env.get_string(&pinned).ok()?.into();
+        ENGINE.with(|p| serde_json::to_string(&p.composition(&input, Some(&pin))).ok())
     })
 }
 

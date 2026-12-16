@@ -12,7 +12,6 @@ import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.*
-import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.Executors
 import kotlin.math.abs
@@ -20,7 +19,6 @@ import kotlin.math.abs
 class Keyboard : InputMethodService() {
     private enum class Page { KEYS, PHRASES, CLIPS }
     private enum class Layout { LETTERS, NINE, NUMBER, SYMBOL }
-    private data class Word(val text: String, val consume: Int)
     private var page = Page.KEYS
     private var panel: LinearLayout? = null
     private lateinit var header: LinearLayout
@@ -34,7 +32,8 @@ class Keyboard : InputMethodService() {
     private var lastShift = 0L
     private var expanded = false
     private var letters = ""
-    private var choices = emptyList<Word>()
+    private var composition = Composition()
+    private val choices get() = composition.choices
     private var cursor = -1
     private var expectedCursor = -1
     private val pins by lazy { getSharedPreferences("pinned_candidates", MODE_PRIVATE) }
@@ -126,7 +125,7 @@ class Keyboard : InputMethodService() {
 
     private fun clearInput() {
         letters = ""
-        choices = emptyList()
+        composition = Composition()
         expanded = false
     }
 
@@ -177,14 +176,11 @@ class Keyboard : InputMethodService() {
         if (reset) render()
     }
 
-    private fun choose(word: Word) = commit(word.text, letters.drop(word.consume))
-    private fun accept(): String {
-        val first = choices.firstOrNull()
-        return if (first == null) letters else first.text + letters.drop(first.consume)
-    }
+    private fun choose(word: Word) = commit(word.text, word.remaining)
+    private fun accept(): String = composition.finalized
 
     private fun typeCode(c: Char) {
-        if (letters.length == 30) {
+        if (composition.full) {
             Toast.makeText(this, "请先选词，再继续输入", Toast.LENGTH_SHORT).show()
             return
         }
@@ -195,27 +191,19 @@ class Keyboard : InputMethodService() {
         val rebuild = expanded
         expanded = false
         letters = value
-        choices = if (value.isEmpty()) emptyList() else {
-            val data = JSONArray(Native.lookup(value) ?: "[]")
-            val pinned = if (restricted) null else pins.getString(value, null)
-            val words = List(data.length()) {
-                val item = data.getJSONObject(it)
-                Word(item.getString("text"), item.getInt("consume"))
-            }
-            if (pinned == null) words else words.sortedByDescending { it.text == pinned && it.consume == value.length }
-        }
+        val pin = if (value.isEmpty() || restricted) "" else pins.getString(value, null).orEmpty()
+        composition = Native.compose(value, pin)
         if (rebuild) render() else drawHeader()
     }
 
     private fun TextView.allowPin(word: Word) {
-        if (word.consume != letters.length || capture.privateEditor) return
+        if (word.remaining.isNotEmpty() || capture.privateEditor) return
         setOnLongClickListener {
-            if (restricted || word !in choices || word.consume != letters.length) return@setOnLongClickListener false
-            val remove = pins.getString(letters, null) == word.text
+            if (restricted || word !in choices) return@setOnLongClickListener false
             pins.edit().apply {
-                if (remove) remove(letters) else putString(letters, word.text)
+                if (word.pinned) remove(letters) else putString(letters, word.text)
             }.apply()
-            Toast.makeText(this@Keyboard, if (remove) "已取消置顶" else "已在本机置顶", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this@Keyboard, if (word.pinned) "已取消置顶" else "已在本机置顶", Toast.LENGTH_SHORT).show()
             setCode(letters)
             true
         }
@@ -369,8 +357,7 @@ class Keyboard : InputMethodService() {
     }
 
     private fun erase() {
-        if (letters.isNotEmpty()) setCode(letters.dropLast(1))
-        else sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
+        composition.backspace?.let(::setCode) ?: sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
     }
 
     private fun LinearLayout.backspace(weight: Float = 1f) {

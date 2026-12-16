@@ -43,3 +43,17 @@
 参考[微信输入法 Android 帮助](https://wxkeyboardcms-1258476243.file.myqcloud.com/page/help_index.android.html)中的空格滑动定位、收起键盘和编辑动作，以及[微信输入法应用说明](https://play.google.com/store/apps/details?hl=zh&id=com.tencent.wetype)中的长按置顶。参考[豆包输入法应用说明](https://play.google.com/store/apps/details?hl=zh&id=com.bytedance.android.doubaoime)中的简拼、纠错和两种拼音布局。
 
 EaIme 0.3.0 保留现有 Android 原生按键和 Inputx 离线词典。每次按字母只更新候选区，键帽间距画在触控范围内。简拼索引从词典的字音生成，纠错仅尝试相邻字母交换、重复字母和同排相邻键。常用语和剪贴板与输入候选分开。没有复制其他输入法的界面资源或接入语音服务。
+
+## Rust 引擎和 Android 系统接口
+
+Android 的[输入法开发文档](https://developer.android.com/develop/ui/views/touch-and-input/creating-input-method)要求应用提供继承 `InputMethodService` 的服务类。Kotlin 是本项目选择的接入语言。对比开源项目时需要分别看 Android 入口、按键处理和共享引擎。
+
+| 项目 | Android 入口 | Rust 处理范围 |
+| --- | --- | --- |
+| [青简](https://github.com/qingjian-team/qingjian/blob/4c702519d2d39d2106dcf2ef9d1cd34cf2780a2c/apps/android/README.md) | Kotlin 服务和自绘键盘 | 引擎、会话和软键盘操作转换 |
+| [清风](https://github.com/huanfeng/WindInputAndroid/blob/7572c0f527adf462bde776832b1e948556ee85a0/README.md) | Kotlin 服务、View 与 Canvas | UniFFI 连接输入引擎、词库和配置 |
+| [水杉](https://github.com/metasequoiaime/msime/blob/ec5e7808da07540db2a6243bf6afa2e7b023aabe/platforms/android/README.md) | Java 服务及键盘、剪贴板和账号界面 | 共享输入引擎与客户端逻辑 |
+
+[点墨](https://github.com/yzfly/dianmo)的界面和输入逻辑使用纯 Rust，面向 Windows 触屏设备。
+
+EaIme 在 0.3.0 发布后将编辑规则移入[共享组合状态](../crates/eaime/src/composition.rs)。以输入 `nihao` 为例，Rust 返回每个候选对应的上屏文字和剩余拼音。选「你」时，Android 先向当前输入框提交「你」，成功后再用剩余的 `hao` 刷新候选。退格时，空字符串表示清除最后一个拼音键，缺省值表示把删除操作交给系统编辑器。置顶只作用于词典已有、用完整串按键的候选。Rust 不保留输入记录。

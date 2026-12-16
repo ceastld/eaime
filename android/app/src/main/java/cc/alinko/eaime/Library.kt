@@ -5,9 +5,22 @@ import org.json.JSONObject
 import java.time.Instant
 import java.util.UUID
 
+internal data class Word(val text: String, val remaining: String, val pinned: Boolean)
+internal data class Composition(
+    val choices: List<Word> = emptyList(),
+    val backspace: String? = null,
+    val finalized: String = "",
+    val full: Boolean = false
+)
+
 internal object Native {
     init { System.loadLibrary("eaime_android") }
-    @JvmStatic external fun lookup(input: String): String?
+    @JvmStatic private external fun lookup(input: String, pinned: String): String?
+    fun compose(input: String, pin: String = ""): Composition {
+        if (input.isEmpty()) return Composition()
+        return lookup(input, pin)?.let { json.fromJson(it, Composition::class.java) }
+            ?: Composition(backspace = "", finalized = input)
+    }
     @JvmStatic external fun project(snapshot: String, group: String): String?
     @JvmStatic external fun plan(base: String, additions: String): String?
 }

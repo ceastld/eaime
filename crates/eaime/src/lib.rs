@@ -1,6 +1,7 @@
 use inputx_fsa::Dict;
 use inputx_pinyin::PinyinEngine;
 use serde::Serialize;
+pub mod composition;
 pub mod favorites;
 pub mod sync;
 
@@ -111,7 +112,7 @@ impl Pinyin {
     pub fn compose(&self, letters: &str) -> Vec<Candidate> {
         let numeric = letters.bytes().all(|c| matches!(c, b'2'..=b'9'));
         if letters.is_empty()
-            || letters.len() > 30
+            || letters.len() > composition::MAX_KEYS
             || (!numeric && !letters.bytes().all(|c| c.is_ascii_alphabetic()))
         {
             return vec![];
