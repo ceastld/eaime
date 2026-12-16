@@ -1,0 +1,13 @@
+{
+  "version": 8,
+  "roots": ["phrases"],
+  "entries": {
+    "favor/phrases": {"format":1,"record":{"id":"phrases","name":"常用语","kind":"FavoriteClipItem","isFolder":true,"children":["work","life"]}},
+    "favor/work": {"format":1,"record":{"id":"work","name":"工作","parentId":"phrases","kind":"FavoriteClipItem","isFolder":true,"children":["reply","link","later"]}},
+    "favor/life": {"format":1,"record":{"id":"life","name":"日常","parentId":"phrases","kind":"FavoriteClipItem","isFolder":true,"children":["later","thanks"]}},
+    "favor/reply": {"format":1,"record":{"id":"reply","name":"确认收到","kind":"TextClipItem","parentId":"work","bodyText":"收到，我先核对一下。\n有进展就回复你。","createTime":"2026-12-15T16:00:00Z","description":"项目反馈"},"document":null,"resources":{}},
+    "favor/later": {"format":1,"record":{"id":"later","name":"稍后回复","kind":"TextClipItem","parentId":"life","bodyText":"我在路上，晚点回复你。","createTime":"2026-12-15T10:00:00Z"}},
+    "favor/thanks": {"format":1,"record":{"id":"thanks","name":"谢谢","kind":"TextClipItem","parentId":"life","bodyText":"  谢谢你 🌿\n","createTime":"2026-12-15T12:00:00+08:00"}},
+    "favor/link": {"format":1,"record":{"id":"link","name":"文档","kind":"LinkClipItem","parentId":"work","bodyText":"https://example.org/notes","createTime":"2026-12-11T13:00:00Z"}}
+  }
+}

@@ -1,0 +1,15 @@
+[workspace]
+
+[package]
+name = "eaime-desktop-fixture"
+edition = "2024"
+version = "0.1.0"
+publish = false
+
+[dependencies]
+cliphost-core = { path = "../../../eaclip/host/crates/cliphost-core" }
+tempfile = "3"
+serde_json = "1"
+
+[profile.dev]
+debug = 0
